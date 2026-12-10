@@ -4,13 +4,16 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Variables with these prefixes are public. Never shorten this to 'SUPABASE_', which would
+  // let secret keys into the browser bundle.
+  envPrefix: ['VITE_', 'SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY'],
   test: {
     environment: 'jsdom',
     setupFiles: './src/test-setup.ts',
     env: {
       VITE_API_URL: 'http://api.test',
-      VITE_SUPABASE_URL: 'http://supabase.test',
-      VITE_SUPABASE_PUBLISHABLE_KEY: 'test-key',
+      SUPABASE_URL: 'http://supabase.test',
+      SUPABASE_PUBLISHABLE_KEY: 'test-key',
     },
   },
 })
