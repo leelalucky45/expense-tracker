@@ -49,7 +49,7 @@ export interface ExpenseFilters {
   pageSize?: number
 }
 
-const BASE_URL = `${(import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')}/api/v1`
+const BASE_URL = `${(import.meta.env.API_URL ?? '').replace(/\/+$/, '')}/api/v1`
 
 function messageFor(status: number): string {
   if (status === 401) return 'Your session has expired. Log out, then log in again.'

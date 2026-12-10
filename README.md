@@ -124,7 +124,7 @@ connections.
 
    | Variable | Value |
    | --- | --- |
-   | `VITE_API_URL` | Railway URL, with `https://` |
+   | `API_URL` | Railway URL, with `https://` |
    | `SUPABASE_URL` | `https://<project-ref>.supabase.co` |
    | `SUPABASE_PUBLISHABLE_KEY` | Publishable key. Never the secret or `service_role` key. |
 
