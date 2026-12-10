@@ -58,7 +58,7 @@ cp .env.example .env
 ```
 
 In `frontend/.env`, set `SUPABASE_URL=http://127.0.0.1:54321` and
-`VITE_SUPABASE_PUBLISHABLE_KEY` to the key from step 1. Then run `npm run dev` and open
+`SUPABASE_PUBLISHABLE_KEY` to the key from step 1. Then run `npm run dev` and open
 <http://localhost:5173>.
 
 To stop Supabase, run `npx supabase stop`.
@@ -126,7 +126,7 @@ connections.
    | --- | --- |
    | `VITE_API_URL` | Railway URL, with `https://` |
    | `SUPABASE_URL` | `https://<project-ref>.supabase.co` |
-   | `VITE_SUPABASE_PUBLISHABLE_KEY` | Publishable key. Never the secret or `service_role` key. |
+   | `SUPABASE_PUBLISHABLE_KEY` | Publishable key. Never the secret or `service_role` key. |
 
 ### 4. Connect them
 
