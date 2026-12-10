@@ -7,7 +7,7 @@ import { ApiError } from './lib/api-error'
 
 const root = createRoot(document.getElementById('root') as HTMLElement)
 const missing = (
-  ['VITE_API_URL', 'SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY'] as const
+  ['API_URL', 'SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY'] as const
 ).filter((name) => !import.meta.env[name])
 
 if (missing.length > 0) {
