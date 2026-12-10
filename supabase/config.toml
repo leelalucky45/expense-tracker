@@ -1,0 +1,17 @@
+# Local development only: `npx supabase start`. Hosted settings are in the dashboard.
+project_id = "expense-tracker"
+
+[api]
+enabled = true
+
+[db]
+major_version = 17
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173"]
+minimum_password_length = 8
+
+[auth.email]
+enable_confirmations = false
