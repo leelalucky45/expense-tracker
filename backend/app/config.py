@@ -14,7 +14,13 @@ class Settings(BaseSettings):
     supabase_url: str
     allowed_origins: str = ""
 
-    @field_validator("supabase_url")
+    # Local AI with Ollama. Off unless AI_ENABLED=true, so production runs without a model.
+    ai_enabled: bool = False
+    ollama_url: str = "http://127.0.0.1:11434"
+    ollama_model: str = "qwen3:1.7b"
+    ollama_timeout: float = 120.0  # seconds; small models on a CPU are slow
+
+    @field_validator("supabase_url", "ollama_url")
     @classmethod
     def strip_trailing_slash(cls, value: str) -> str:
         return value.strip().rstrip("/")

@@ -63,6 +63,38 @@ In `frontend/.env`, set `SUPABASE_URL=http://127.0.0.1:54321` and
 
 To stop Supabase, run `npx supabase stop`.
 
+### 4. Local AI (optional)
+
+AI features use a model that runs on your machine with [Ollama](https://ollama.com), so expense
+data never leaves it. They are off unless `AI_ENABLED=true`, and the app works the same without
+them. Leave the AI variables unset on Railway.
+
+1. Install Ollama from <https://ollama.com/download>. On Linux without a GPU, only `bin/ollama` and
+   the CPU libraries in `lib/ollama` are needed; the `cuda_*` folders are over 2 GB.
+2. Start it with `ollama serve`. It listens on `127.0.0.1:11434` and has no password, so never
+   make that port public, for example in Codespaces port forwarding.
+3. Download the model: `ollama pull qwen3:1.7b` (1.4 GB, about 2 GB of RAM). `granite4:3b`
+   (2.1 GB) is slower but more accurate; set `OLLAMA_MODEL` to use it.
+4. In `backend/.env`, set `AI_ENABLED=true`, then restart the backend. An **Ask AI** button
+   appears at the bottom right of the dashboard. `GET /api/v1/ai/status` reports whether the
+   model is ready.
+
+The chatbot (`POST /api/v1/ai/chat`) works in three steps. The model turns the question into a
+small JSON plan (period, category, search word). Python checks it and computes the totals with
+SQL, filtered by the logged-in user. The model then writes the answer from those facts, streamed
+as NDJSON. The model never does arithmetic, sees SQL, or sees other users' data. Chat history
+stays in the browser and is never stored. On 2 CPU cores, an answer takes about 15 seconds.
+
+**Category suggestions** appear on the Add expense form after typing a description. The
+category used most for the same description, or the same first word, comes from the user's own
+history with plain SQL; this works even with AI off, including on Railway. With AI on, new
+descriptions go to the model with five of the user's recent expenses as examples. On the
+62-item eval set in `backend/tests/data/categorize_eval.json`, that scores about 92% with
+`qwen3:1.7b`. A suggestion only fills an empty category, and never overrides the user's choice.
+
+The usual `pytest` run uses a fake Ollama. To also test the real model, run
+`RUN_OLLAMA_TESTS=1 pytest -m ollama`.
+
 ## Checks
 
 The backend tests use a disposable Postgres and never touch the database in `.env`.
@@ -148,6 +180,9 @@ Every `/api/v1` route needs `Authorization: Bearer <access token>`.
 | PATCH | `/api/v1/expenses/{id}` | Changes only the fields sent |
 | DELETE | `/api/v1/expenses/{id}` | Returns 204 |
 | GET | `/api/v1/summary?month=YYYY-MM` | Total, totals by category, previous month's total |
+| GET | `/api/v1/ai/status` | Whether AI is on and the model is ready |
+| POST | `/api/v1/ai/categorize` | `{"description"}` → `{"category", "source"}`; works with AI off (history only) |
+| POST | `/api/v1/ai/chat` | `{"message", "history"}`. Streams NDJSON; 503 when AI is off |
 
 Amounts are decimal strings such as `"1250.00"`. Errors are 401 for an invalid token, 404 for a
 missing expense or another user's, 422 for invalid input, and 503 if Supabase's keys can't be

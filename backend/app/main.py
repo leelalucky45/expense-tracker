@@ -3,6 +3,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.ai.llm import AIUnavailableError
+from app.ai.routes import router as ai_router
 from app.config import get_settings
 from app.routes import router
 
@@ -25,9 +27,15 @@ def validation_error(_: Request, error: RequestValidationError) -> JSONResponse:
     return JSONResponse({"detail": detail}, status_code=422)
 
 
+@app.exception_handler(AIUnavailableError)
+def ai_unavailable(_: Request, error: AIUnavailableError) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, status_code=503)
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
 app.include_router(router)
+app.include_router(ai_router)

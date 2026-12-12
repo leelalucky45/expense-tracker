@@ -1,8 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Sparkles } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { CATEGORIES, type Category, createExpense, type Expense, updateExpense } from '../lib/api'
 import { today } from '../lib/dates'
 import { parseAmount } from '../lib/money'
+import { useCategorySuggestion } from '../lib/useCategorySuggestion'
 import { Dialog } from './Dialog'
 import { FormError } from './Feedback'
 
@@ -15,6 +17,12 @@ export function ExpenseDialog({ expense, onClose, onSaved }: {
   onSaved: (expense: Expense) => void
 }) {
   const [errors, setErrors] = useState<Errors>({})
+  // The category the user chose, and the description typed so far. Suggestions are only for
+  // new expenses. Until the user chooses, the field shows the suggestion; their choice always wins.
+  const [chosen, setChosen] = useState<Category | ''>(expense?.category ?? '')
+  const [description, setDescription] = useState(expense?.description ?? '')
+  const suggestion = useCategorySuggestion(description, !expense)
+  const category = chosen || suggestion?.category || ''
   const queryClient = useQueryClient()
   const save = useMutation({
     mutationFn: (input: Parameters<typeof createExpense>[0]) =>
@@ -97,7 +105,8 @@ export function ExpenseDialog({ expense, onClose, onSaved }: {
               name="category"
               className="field"
               required
-              defaultValue={expense?.category ?? ''}
+              value={category}
+              onChange={(event) => setChosen(event.target.value as Category)}
               {...errorProps('category')}
             >
               <option value="" disabled hidden>
@@ -108,6 +117,29 @@ export function ExpenseDialog({ expense, onClose, onSaved }: {
               ))}
             </select>
             {errorText('category')}
+            <div aria-live="polite" className="mt-1.5 text-xs text-muted empty:hidden">
+              {suggestion && !chosen && (
+                <p className="flex items-center gap-1">
+                  <Sparkles aria-hidden className="size-3.5 text-accent" />
+                  {suggestion.source === 'history'
+                    ? 'Suggested from your past expenses'
+                    : 'Suggested by AI'}
+                </p>
+              )}
+              {suggestion?.category && chosen && suggestion.category !== chosen && (
+                <p>
+                  Suggested: {suggestion.category}.{' '}
+                  <button
+                    type="button"
+                    className="font-semibold text-accent underline"
+                    aria-label={`Use ${suggestion.category}`}
+                    onClick={() => setChosen(suggestion.category ?? chosen)}
+                  >
+                    Use
+                  </button>
+                </p>
+              )}
+            </div>
           </div>
           <div>
             <label htmlFor="date" className="mb-1.5 block text-sm font-medium">
@@ -137,7 +169,8 @@ export function ExpenseDialog({ expense, onClose, onSaved }: {
             className="field"
             maxLength={200}
             autoComplete="off"
-            defaultValue={expense?.description ?? ''}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
           />
         </div>
         <FormError message={save.error?.message} />
