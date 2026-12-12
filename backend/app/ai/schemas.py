@@ -1,7 +1,8 @@
-from typing import Annotated, Literal, get_args
+from typing import Annotated, Any, Literal, get_args
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
+from app.ai.llm import Message
 from app.schemas import Category, SafeText, reject_null_characters
 
 # Short limits keep prompts small, which matters a lot for speed on a CPU.
@@ -68,3 +69,26 @@ class CategorizeRequest(BaseModel):
 class CategorySuggestion(BaseModel):
     category: Category | None  # None: no confident suggestion
     source: Literal["history", "ai"] | None
+
+
+class PreparedPlan(BaseModel):
+    """Browser mode, step 1: the planner prompt for the browser's model. Holds no user data."""
+
+    messages: list[Message]
+    schema_: Annotated[dict[str, Any], Field(alias="schema")]
+
+    model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
+
+
+class PrepareAnswerRequest(ChatRequest):
+    """Browser mode, step 2: the question again, plus the plan the browser's model wrote."""
+
+    plan: Annotated[str, StringConstraints(max_length=1000)]
+
+
+class PreparedAnswer(BaseModel):
+    """Either a fixed reply (off-topic questions), or the writer prompt with the user's facts."""
+
+    reply: str | None = None
+    scope: str | None = None
+    messages: list[Message] | None = None

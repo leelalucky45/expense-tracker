@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:1.7b"
     ollama_timeout: float = 120.0  # seconds; small models on a CPU are slow
+    # The chatbot can also run its model in the user's browser (WebGPU), with this server only
+    # preparing prompts and facts. On by default; set BROWSER_AI_ENABLED=false to turn it off.
+    browser_ai_enabled: bool = True
 
     @field_validator("supabase_url", "ollama_url")
     @classmethod

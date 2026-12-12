@@ -85,6 +85,15 @@ SQL, filtered by the logged-in user. The model then writes the answer from those
 as NDJSON. The model never does arithmetic, sees SQL, or sees other users' data. Chat history
 stays in the browser and is never stored. On 2 CPU cores, an answer takes about 15 seconds.
 
+**On the live site**, where the server has no model, the chatbot can run in the user's browser
+with [WebLLM](https://github.com/mlc-ai/web-llm) and WebGPU (Chrome or Edge 113+, Safari 26,
+Firefox 141+ on Windows). The "Ask AI" button appears only on browsers that support it. The first
+time, the user clicks to download Qwen3 1.7B (984 MB, from Hugging Face, then cached by the
+browser); it needs about 2 GB of graphics memory. The backend still builds the prompts, checks
+the plan and computes the facts for the logged-in user (`/ai/prepare-plan`,
+`/ai/prepare-answer`); only the model runs on the device. Set `BROWSER_AI_ENABLED=false` on
+Railway to turn it off.
+
 **Category suggestions** appear on the Add expense form after typing a description. The
 category used most for the same description, or the same first word, comes from the user's own
 history with plain SQL; this works even with AI off, including on Railway. With AI on, new
@@ -182,6 +191,8 @@ Every `/api/v1` route needs `Authorization: Bearer <access token>`.
 | GET | `/api/v1/summary?month=YYYY-MM` | Total, totals by category, previous month's total |
 | GET | `/api/v1/ai/status` | Whether AI is on and the model is ready |
 | POST | `/api/v1/ai/categorize` | `{"description"}` → `{"category", "source"}`; works with AI off (history only) |
+| POST | `/api/v1/ai/prepare-plan` | Browser mode: the planner prompt for the browser's model |
+| POST | `/api/v1/ai/prepare-answer` | Browser mode: checks the browser's plan, returns the answer prompt with this user's facts |
 | POST | `/api/v1/ai/chat` | `{"message", "history"}`. Streams NDJSON; 503 when AI is off |
 
 Amounts are decimal strings such as `"1250.00"`. Errors are 401 for an invalid token, 404 for a

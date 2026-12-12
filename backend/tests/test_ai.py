@@ -119,14 +119,19 @@ def test_status_requires_login(client):
 def test_status_when_ai_is_off(user, use_llm):
     use_llm(None)
     response = user.request("GET", "/ai/status")
-    assert response.json() == {"enabled": False, "ready": False, "model": None}
+    assert response.json() == {"enabled": False, "ready": False, "model": None, "browser": True}
 
 
 @pytest.mark.parametrize(("handler", "ready"), [(tags("granite4:3b"), True), (tags(), False)])
 def test_status_when_ai_is_on(user, use_llm, handler, ready):
     use_llm(fake_ollama(handler))
     response = user.request("GET", "/ai/status")
-    assert response.json() == {"enabled": True, "ready": ready, "model": "granite4:3b"}
+    assert response.json() == {
+        "enabled": True,
+        "ready": ready,
+        "model": "granite4:3b",
+        "browser": True,
+    }
 
 
 def test_ai_errors_become_503(client, user, use_llm):

@@ -1,10 +1,12 @@
 import { BASE_URL, type Category, authHeaders } from './api'
 import { ApiError } from './api-error'
+import type { PromptMessage } from './browserModel'
 
 export interface AIStatus {
   enabled: boolean // the server has AI turned on
   ready: boolean // Ollama is running with the model downloaded
   model: string | null
+  browser: boolean // the chatbot may run its model in the browser (WebGPU)
 }
 
 export interface ChatTurn {
@@ -104,4 +106,45 @@ export async function suggestCategory(
     signal,
   })
   return (await response.json()) as CategorySuggestion
+}
+
+// Browser mode: the model runs on this device, and the server prepares the prompts. The server
+// checks the login on every call and builds facts only from this user's own expenses.
+
+export interface PreparedPlan {
+  messages: PromptMessage[]
+  schema: object
+}
+
+export interface PreparedAnswer {
+  reply: string | null // a fixed reply, for questions that aren't about expenses
+  scope: string | null
+  messages: PromptMessage[] | null // the writer prompt, with this user's facts
+}
+
+async function postJSON<T>(path: string, body: object, signal?: AbortSignal): Promise<T> {
+  const response = await send(path, {
+    method: 'POST',
+    headers: {
+      ...(await authHeaders()),
+      'Content-Type': 'application/json',
+      'X-Time-Zone': Intl.DateTimeFormat().resolvedOptions().timeZone,
+    },
+    body: JSON.stringify(body),
+    signal,
+  })
+  return (await response.json()) as T
+}
+
+export function preparePlan(message: string, history: ChatTurn[], signal?: AbortSignal) {
+  return postJSON<PreparedPlan>('/ai/prepare-plan', { message, history }, signal)
+}
+
+export function prepareAnswer(
+  message: string,
+  history: ChatTurn[],
+  plan: string,
+  signal?: AbortSignal,
+) {
+  return postJSON<PreparedAnswer>('/ai/prepare-answer', { message, history, plan }, signal)
 }

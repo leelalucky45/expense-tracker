@@ -148,16 +148,28 @@ def parse_plan(text: str, today: date, question: str) -> ChatPlan:
     return plan
 
 
-def make_plan(llm: OllamaClient, request: ChatRequest, today: date) -> ChatPlan:
+def planner_messages(request: ChatRequest, today: date) -> list[Message]:
+    """The planner's prompt. Used by Ollama here, and sent to the browser in browser mode."""
     messages: list[Message] = [{"role": "system", "content": planner_prompt(today)}]
     # Earlier turns let follow-ups such as "and the month before?" work. Long answers are
-    # trimmed, because every token of the prompt costs time on a CPU.
+    # trimmed, because every token of the prompt costs time.
     for turn in request.history[-4:]:
         messages.append({"role": turn.role, "content": turn.content[:300]})
     messages.append({"role": "user", "content": request.message})
-    reply = llm.chat(messages, schema=PLAN_SCHEMA, temperature=0, max_tokens=80)
+    return messages
+
+
+def check_plan(reply: str, request: ChatRequest, today: date) -> ChatPlan:
+    """Validate a plan the model wrote, wherever the model ran. The reply is untrusted text."""
     earlier = [turn.content for turn in request.history if turn.role == "user"][-1:]
     return parse_plan(reply, today, " ".join([*earlier, request.message]))
+
+
+def make_plan(llm: OllamaClient, request: ChatRequest, today: date) -> ChatPlan:
+    reply = llm.chat(
+        planner_messages(request, today), schema=PLAN_SCHEMA, temperature=0, max_tokens=80
+    )
+    return check_plan(reply, request, today)
 
 
 # ---------------------------------------------------------------------------------------------
