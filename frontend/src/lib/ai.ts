@@ -1,4 +1,4 @@
-import { BASE_URL, authHeaders } from './api'
+import { BASE_URL, type Category, authHeaders } from './api'
 import { ApiError } from './api-error'
 
 export interface AIStatus {
@@ -85,4 +85,23 @@ export async function streamChat(
     }
   }
   throw new ApiError(0, 'The answer was cut off. Try again.')
+}
+
+export interface CategorySuggestion {
+  category: Category | null // null: no confident suggestion
+  source: 'history' | 'ai' | null // the user's past expenses, or the AI model
+}
+
+/** Works even when AI is off: the server then suggests from the user's history only. */
+export async function suggestCategory(
+  description: string,
+  signal?: AbortSignal,
+): Promise<CategorySuggestion> {
+  const response = await send('/ai/categorize', {
+    method: 'POST',
+    headers: { ...(await authHeaders()), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ description }),
+    signal,
+  })
+  return (await response.json()) as CategorySuggestion
 }

@@ -7,9 +7,10 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.ai.categorize import suggest
 from app.ai.chat import OFF_TOPIC_REPLY, answer_messages, build_facts, event, make_plan
 from app.ai.llm import LLM, AIUnavailableError, Message, OllamaClient, OptionalLLM
-from app.ai.schemas import ChatRequest
+from app.ai.schemas import CategorizeRequest, CategorySuggestion, ChatRequest
 from app.auth import UserId
 from app.database import get_engine
 from app.routes import today_for_user
@@ -71,3 +72,12 @@ def chat(
         media_type="application/x-ndjson",
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )
+
+
+@router.post("/categorize")
+def categorize(body: CategorizeRequest, user_id: UserId, llm: OptionalLLM) -> CategorySuggestion:
+    """Suggest a category for a description. Works with AI off too, from the user's history.
+
+    Never fails because of the model: with no confident answer, category is null.
+    """
+    return suggest(lambda: Session(get_engine()), llm, user_id, body.description)

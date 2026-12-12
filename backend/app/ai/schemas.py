@@ -53,3 +53,18 @@ class ChatPlan(BaseModel):
     month: str | None = None  # YYYY-MM, used only with specific_month
     category: Category | None = None
     search: Annotated[str, StringConstraints(max_length=50)] | None = None
+
+
+class CategorizeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    description: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=2, max_length=200),
+        AfterValidator(reject_null_characters),
+    ]
+
+
+class CategorySuggestion(BaseModel):
+    category: Category | None  # None: no confident suggestion
+    source: Literal["history", "ai"] | None

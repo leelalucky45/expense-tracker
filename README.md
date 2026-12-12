@@ -85,6 +85,13 @@ SQL, filtered by the logged-in user. The model then writes the answer from those
 as NDJSON. The model never does arithmetic, sees SQL, or sees other users' data. Chat history
 stays in the browser and is never stored. On 2 CPU cores, an answer takes about 15 seconds.
 
+**Category suggestions** appear on the Add expense form after typing a description. The
+category used most for the same description, or the same first word, comes from the user's own
+history with plain SQL; this works even with AI off, including on Railway. With AI on, new
+descriptions go to the model with five of the user's recent expenses as examples. On the
+62-item eval set in `backend/tests/data/categorize_eval.json`, that scores about 92% with
+`qwen3:1.7b`. A suggestion only fills an empty category, and never overrides the user's choice.
+
 The usual `pytest` run uses a fake Ollama. To also test the real model, run
 `RUN_OLLAMA_TESTS=1 pytest -m ollama`.
 
@@ -174,6 +181,7 @@ Every `/api/v1` route needs `Authorization: Bearer <access token>`.
 | DELETE | `/api/v1/expenses/{id}` | Returns 204 |
 | GET | `/api/v1/summary?month=YYYY-MM` | Total, totals by category, previous month's total |
 | GET | `/api/v1/ai/status` | Whether AI is on and the model is ready |
+| POST | `/api/v1/ai/categorize` | `{"description"}` → `{"category", "source"}`; works with AI off (history only) |
 | POST | `/api/v1/ai/chat` | `{"message", "history"}`. Streams NDJSON; 503 when AI is off |
 
 Amounts are decimal strings such as `"1250.00"`. Errors are 401 for an invalid token, 404 for a
