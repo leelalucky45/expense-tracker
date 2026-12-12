@@ -1,6 +1,7 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = ["ollama: needs a running Ollama server; run with RUN_OLLAMA_TESTS=1"]
 
 [tool.ruff]
 target-version = "py312"

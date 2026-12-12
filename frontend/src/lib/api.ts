@@ -49,7 +49,7 @@ export interface ExpenseFilters {
   pageSize?: number
 }
 
-const BASE_URL = `${(import.meta.env.API_URL ?? '').replace(/\/+$/, '')}/api/v1`
+export const BASE_URL = `${(import.meta.env.API_URL ?? '').replace(/\/+$/, '')}/api/v1`
 
 function messageFor(status: number): string {
   if (status === 401) return 'Your session has expired. Log out, then log in again.'
@@ -58,16 +58,22 @@ function messageFor(status: number): string {
   return 'The server had a problem. Try again in a moment.'
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+/** The login header for API calls. Throws a 401 ApiError when logged out. */
+export async function authHeaders(): Promise<Record<string, string>> {
   const { data } = await supabase.auth.getSession() // refreshes an expired token
   if (!data.session) throw new ApiError(401, messageFor(401))
+  return { Authorization: `Bearer ${data.session.access_token}` }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = await authHeaders()
 
   let response: Response
   try {
     response = await fetch(BASE_URL + path, {
       ...init,
       headers: {
-        Authorization: `Bearer ${data.session.access_token}`,
+        ...headers,
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
       },
     })

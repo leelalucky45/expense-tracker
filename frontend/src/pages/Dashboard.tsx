@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, LogOut, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useSearchParams } from 'react-router'
+import { ChatPanel } from '../components/ChatPanel'
 import { DeleteDialog } from '../components/DeleteDialog'
 import { ExpenseDialog } from '../components/ExpenseDialog'
 import { ExpenseList } from '../components/ExpenseList'
@@ -147,6 +148,8 @@ export function Dashboard({ userId, email }: { userId: string; email: string }) 
           }}
         />
       )}
+
+      <ChatPanel userId={userId} />
 
       <div role="status" className="pointer-events-none fixed inset-x-4 bottom-5 flex justify-center">
         {notice.text && (
